@@ -1,0 +1,1469 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard de Prospecção — Quadra Fiscal</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #222536;
+    --border: #2e3247;
+    --text: #e8eaf0;
+    --muted: #6b7280;
+    --gold: #d4a843;
+    --gold2: #f0c96a;
+    --green: #22c55e;
+    --yellow: #f59e0b;
+    --red: #ef4444;
+    --blue: #3b82f6;
+    --gray: #6b7280;
+    --shadow: 0 4px 24px rgba(0,0,0,0.4);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* HEADER */
+  .header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 64px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-left { display: flex; align-items: center; gap: 16px; }
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, var(--gold), var(--gold2));
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .header h1 { font-size: 17px; font-weight: 600; color: var(--text); }
+  .header p { font-size: 12px; color: var(--muted); margin-top: 1px; }
+  .header-right { display: flex; align-items: center; gap: 12px; }
+  .last-update { font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; }
+  .btn-novo {
+    background: linear-gradient(135deg, var(--gold), var(--gold2));
+    color: #0f1117;
+    border: none;
+    padding: 8px 18px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: opacity 0.2s;
+  }
+  .btn-novo:hover { opacity: 0.85; }
+
+  /* MAIN */
+  .main { padding: 28px 32px; max-width: 1400px; margin: 0 auto; }
+
+  /* MAPA */
+  .map-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    margin-bottom: 24px;
+  }
+  .map-header {
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+  }
+  .map-header h2 { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .map-header h2 span { color: var(--muted); font-weight: 400; }
+  .legend {
+    display: flex; gap: 16px; align-items: center;
+    font-size: 12px; color: var(--muted);
+  }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .legend-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+  }
+  .map-container { padding: 20px 24px 24px; overflow-x: auto; }
+  
+  /* SVG MAP STYLES */
+  .lot {
+    cursor: pointer;
+    transition: filter 0.15s;
+  }
+  .lot:hover { filter: brightness(1.15); }
+  .lot rect { stroke-width: 2; rx: 2; }
+  .lot text { pointer-events: none; font-family: 'DM Mono', monospace; }
+  .lot-fechado rect { fill: #166534; stroke: #22c55e; }
+  .lot-negociacao rect { fill: #78350f; stroke: #f59e0b; }
+  .lot-naovende rect { fill: #7f1d1d; stroke: #ef4444; }
+  .lot-semcontato rect { fill: #1e3a5f; stroke: #3b82f6; }
+  .lot-semdados rect { fill: #2e3247; stroke: #4b5563; }
+  .lot-fechado .lot-id { fill: #86efac; }
+  .lot-negociacao .lot-id { fill: #fcd34d; }
+  .lot-naovende .lot-id { fill: #fca5a5; }
+  .lot-semcontato .lot-id { fill: #93c5fd; }
+  .lot-semdados .lot-id { fill: #9ca3af; }
+  .lot-fechado .lot-num { fill: #4ade80; }
+  .lot-negociacao .lot-num { fill: #fbbf24; }
+  .lot-naovende .lot-num { fill: #f87171; }
+  .lot-semcontato .lot-num { fill: #60a5fa; }
+  .lot-semdados .lot-num { fill: #6b7280; }
+
+  /* METRICS */
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  @media (max-width: 1100px) { .metrics { grid-template-columns: repeat(3, 1fr); } }
+  .metric-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .metric-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+  .metric-card.gold::before { background: linear-gradient(90deg, var(--gold), var(--gold2)); }
+  .metric-card.green::before { background: var(--green); }
+  .metric-card.blue::before { background: var(--blue); }
+  .metric-card.yellow::before { background: var(--yellow); }
+  .metric-card.purple::before { background: #a855f7; }
+  .metric-card.muted::before { background: var(--muted); }
+  .metric-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; font-weight: 500; }
+  .metric-value { font-size: 20px; font-weight: 700; font-family: 'DM Mono', monospace; line-height: 1; }
+  .metric-value.gold { color: var(--gold2); }
+  .metric-value.green { color: var(--green); }
+  .metric-value.blue { color: var(--blue); }
+  .metric-value.yellow { color: var(--yellow); }
+  .metric-value.purple { color: #c084fc; }
+  .metric-value.muted { color: var(--muted); }
+  .metric-sub { font-size: 11px; color: var(--muted); margin-top: 5px; }
+
+  /* STATUS BAR */
+  .status-bar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 20px;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+  .status-label { font-size: 12px; color: var(--muted); font-weight: 500; text-transform: uppercase; letter-spacing: 0.08em; }
+  .status-pills { display: flex; gap: 10px; flex-wrap: wrap; }
+  .status-pill {
+    display: flex; align-items: center; gap: 6px;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 12px; font-weight: 600;
+    border: 1px solid;
+  }
+  .pill-fechado { background: rgba(34,197,94,0.1); border-color: rgba(34,197,94,0.3); color: var(--green); }
+  .pill-negociacao { background: rgba(245,158,11,0.1); border-color: rgba(245,158,11,0.3); color: var(--yellow); }
+  .pill-naovende { background: rgba(239,68,68,0.1); border-color: rgba(239,68,68,0.3); color: var(--red); }
+  .pill-semcontato { background: rgba(59,130,246,0.1); border-color: rgba(59,130,246,0.3); color: var(--blue); }
+
+  /* FILTERS */
+  .filters-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+  .filters { display: flex; gap: 10px; align-items: center; }
+  .filter-select {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    outline: none;
+  }
+  .filter-select:focus { border-color: var(--gold); }
+  .total-label { font-size: 13px; color: var(--muted); }
+  .total-label strong { color: var(--text); }
+
+  /* CARDS GRID */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+    gap: 16px;
+  }
+  .imovel-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+  .imovel-card:hover {
+    border-color: rgba(212,168,67,0.3);
+    transform: translateY(-2px);
+  }
+  .card-top {
+    padding: 16px 18px 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .card-address {
+    display: flex; align-items: flex-start; gap: 8px;
+  }
+  .card-pin { font-size: 14px; margin-top: 1px; }
+  .card-addr-text { }
+  .card-street { font-size: 14px; font-weight: 600; color: var(--text); }
+  .card-sql { font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; margin-top: 2px; }
+  .card-sql span { color: var(--muted); margin-left: 6px; }
+  .status-badge {
+    font-size: 11px; font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 12px;
+    white-space: nowrap;
+    border: 1px solid;
+    flex-shrink: 0;
+  }
+  .badge-fechado { background: rgba(34,197,94,0.15); border-color: rgba(34,197,94,0.4); color: #4ade80; }
+  .badge-negociacao { background: rgba(245,158,11,0.15); border-color: rgba(245,158,11,0.4); color: #fbbf24; }
+  .badge-naovende { background: rgba(239,68,68,0.15); border-color: rgba(239,68,68,0.4); color: #f87171; }
+  .badge-semcontato { background: rgba(59,130,246,0.15); border-color: rgba(59,130,246,0.4); color: #60a5fa; }
+
+  .card-body { padding: 14px 18px; }
+  .card-row {
+    display: flex; justify-content: space-between;
+    margin-bottom: 10px;
+    gap: 8px;
+  }
+  .card-field { flex: 1; }
+  .card-field-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 3px; }
+  .card-field-value { font-size: 13px; font-weight: 600; color: var(--text); }
+  .card-field-value.gold { color: var(--gold2); }
+  .proposta-mac {
+    background: rgba(212,168,67,0.06);
+    border: 1px solid rgba(212,168,67,0.15);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+  }
+  .proposta-label { font-size: 10px; color: var(--gold); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 4px; font-weight: 600; }
+  .proposta-text { font-size: 12px; color: #d4a843cc; line-height: 1.4; }
+  .card-values {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .val-box {
+    background: var(--surface2);
+    border-radius: 8px;
+    padding: 8px 10px;
+    text-align: center;
+  }
+  .val-box-label { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 3px; }
+  .val-box-value { font-size: 12px; font-weight: 700; font-family: 'DM Mono', monospace; }
+  .val-cash { color: var(--green); }
+  .val-pf { color: var(--blue); }
+  .val-pfin { color: #a855f7; }
+  .val-zero { color: var(--muted); }
+  .card-footer {
+    display: flex; align-items: center; justify-content: space-between;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+  }
+  .card-meta { display: flex; align-items: center; gap: 12px; }
+  .meta-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted); }
+  .meta-item .tag {
+    background: var(--surface2);
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .card-actions { display: flex; gap: 6px; }
+  .btn-edit, .btn-del {
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--muted);
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.15s;
+  }
+  .btn-edit:hover { border-color: var(--gold); color: var(--gold); }
+  .btn-del:hover { border-color: var(--red); color: var(--red); }
+  .situacao {
+    font-size: 11px; color: var(--muted);
+    font-style: italic;
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid var(--border);
+  }
+  .proprietario {
+    font-size: 11px; color: var(--muted);
+    margin-top: 4px;
+  }
+  .proprietario strong { color: #9ca3af; }
+
+  /* MODAL */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.75);
+    z-index: 200;
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.2s;
+  }
+  .modal-overlay.active { opacity: 1; pointer-events: all; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    width: 100%; max-width: 600px;
+    max-height: 90vh;
+    overflow-y: auto;
+    transform: translateY(20px);
+    transition: transform 0.2s;
+  }
+  .modal-overlay.active .modal { transform: translateY(0); }
+  .modal-header {
+    padding: 20px 24px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .modal-header h3 { font-size: 16px; font-weight: 600; }
+  .modal-close {
+    background: none; border: none; color: var(--muted);
+    font-size: 20px; cursor: pointer; line-height: 1;
+    transition: color 0.15s;
+  }
+  .modal-close:hover { color: var(--text); }
+  .modal-body { padding: 20px 24px; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-group.full { grid-column: 1 / -1; }
+  .form-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; font-weight: 500; }
+  .form-input, .form-select, .form-textarea {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 9px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-family: 'DM Sans', sans-serif;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--gold); }
+  .form-textarea { min-height: 70px; resize: vertical; }
+  .modal-footer {
+    padding: 16px 24px;
+    border-top: 1px solid var(--border);
+    display: flex; gap: 10px; justify-content: flex-end;
+  }
+  .btn-cancel {
+    background: none; border: 1px solid var(--border); color: var(--muted);
+    padding: 9px 20px; border-radius: 8px; font-size: 13px;
+    cursor: pointer; font-family: 'DM Sans', sans-serif;
+    transition: border-color 0.15s;
+  }
+  .btn-cancel:hover { border-color: var(--text); color: var(--text); }
+  .btn-save {
+    background: linear-gradient(135deg, var(--gold), var(--gold2));
+    color: #0f1117; border: none;
+    padding: 9px 24px; border-radius: 8px; font-size: 13px; font-weight: 600;
+    cursor: pointer; font-family: 'DM Sans', sans-serif;
+    transition: opacity 0.2s;
+  }
+  .btn-save:hover { opacity: 0.85; }
+
+  /* LOT POPUP */
+  .lot-popup {
+    position: fixed;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    z-index: 150;
+    min-width: 200px;
+    box-shadow: var(--shadow);
+    display: none;
+  }
+  .lot-popup.visible { display: block; }
+  .popup-title { font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+  .popup-status-btn {
+    display: block; width: 100%;
+    padding: 7px 10px;
+    border-radius: 6px; border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text); cursor: pointer;
+    font-size: 12px; font-family: 'DM Sans', sans-serif;
+    text-align: left; margin-bottom: 5px;
+    transition: all 0.15s;
+  }
+  .popup-status-btn:hover { border-color: var(--gold); color: var(--gold); }
+  .popup-close-btn {
+    display: block; width: 100%;
+    padding: 5px 10px;
+    border-radius: 6px; border: 1px solid var(--border);
+    background: none; color: var(--muted); cursor: pointer;
+    font-size: 11px; font-family: 'DM Sans', sans-serif;
+    margin-top: 6px; transition: color 0.15s;
+  }
+  .popup-close-btn:hover { color: var(--text); }
+
+  /* FOOTER */
+  .footer {
+    text-align: center;
+    padding: 24px;
+    color: var(--muted);
+    font-size: 11px;
+    border-top: 1px solid var(--border);
+    margin-top: 40px;
+  }
+  .footer strong { color: var(--gold); }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+  /* ===== LIGHT THEME ===== */
+  body.light-theme {
+    --bg: #f5ede0;
+    --surface: #ffffff;
+    --surface2: #faf5ed;
+    --border: #d9c9ad;
+    --text: #1c1208;
+    --muted: #7a6a50;
+    --gold: #b8820a;
+    --gold2: #c9920f;
+    --green: #16a34a;
+    --yellow: #d97706;
+    --red: #dc2626;
+    --blue: #2563eb;
+    --gray: #6b7280;
+    --shadow: 0 4px 24px rgba(0,0,0,0.12);
+  }
+  body.light-theme .header { box-shadow: 0 1px 8px rgba(0,0,0,0.1); }
+  body.light-theme .map-section,
+  body.light-theme .metric-card,
+  body.light-theme .status-bar,
+  body.light-theme .imovel-card { box-shadow: 0 2px 8px rgba(0,0,0,0.07); }
+  body.light-theme .proposta-mac { background: rgba(185,130,10,0.07); }
+  body.light-theme .val-box { background: #f2ead8; }
+  body.light-theme .btn-novo { box-shadow: 0 2px 6px rgba(185,130,10,0.3); }
+
+  /* ===== SVG LOT COLORS — DARK (default) ===== */
+  .lot-fechado rect    { fill:#0d4a26; stroke:#22c55e; }
+  .lot-negociacao rect { fill:#78350f; stroke:#f59e0b; }
+  .lot-naovende rect   { fill:#7f1d1d; stroke:#ef4444; }
+  .lot-semcontato rect { fill:#1e3a5f; stroke:#3b82f6; }
+  .lot-semdados rect   { fill:#2e2a1a; stroke:#4a3f1a; }
+  .lot-fechado .lot-id    { fill:#86efac; }
+  .lot-negociacao .lot-id { fill:#fcd34d; }
+  .lot-naovende .lot-id   { fill:#fca5a5; }
+  .lot-semcontato .lot-id { fill:#93c5fd; }
+  .lot-semdados .lot-id   { fill:#b8a87a; }
+  .lot-fechado .lot-num    { fill:#4ade80; }
+  .lot-negociacao .lot-num { fill:#fbbf24; }
+  .lot-naovende .lot-num   { fill:#f87171; }
+  .lot-semcontato .lot-num { fill:#60a5fa; }
+  .lot-semdados .lot-num   { fill:#a09070; }
+
+  /* ===== SVG LOT COLORS — LIGHT ===== */
+  body.light-theme .lot-fechado rect    { fill:#bbf7d0; stroke:#16a34a; }
+  body.light-theme .lot-negociacao rect { fill:#fef3c7; stroke:#d97706; }
+  body.light-theme .lot-naovende rect   { fill:#fee2e2; stroke:#dc2626; }
+  body.light-theme .lot-semcontato rect { fill:#dbeafe; stroke:#2563eb; }
+  body.light-theme .lot-semdados rect   { fill:#f5e9ce; stroke:#c4a75a; }
+  body.light-theme .lot-fechado .lot-id    { fill:#15803d; }
+  body.light-theme .lot-negociacao .lot-id { fill:#92400e; }
+  body.light-theme .lot-naovende .lot-id   { fill:#991b1b; }
+  body.light-theme .lot-semcontato .lot-id { fill:#1d4ed8; }
+  body.light-theme .lot-semdados .lot-id   { fill:#7a6030; }
+  body.light-theme .lot-fechado .lot-num    { fill:#166534; }
+  body.light-theme .lot-negociacao .lot-num { fill:#78350f; }
+  body.light-theme .lot-naovende .lot-num   { fill:#7f1d1d; }
+  body.light-theme .lot-semcontato .lot-num { fill:#1e40af; }
+  body.light-theme .lot-semdados .lot-num   { fill:#8a7040; }
+
+  /* SVG theme classes */
+  .svg-bg   { fill: var(--bg); }
+  .svg-road { fill: var(--map-road, #111420); }
+  .svg-road-text { fill: var(--map-road-text, #6b7280); }
+  .svg-quadra { fill: var(--map-bg, #2e2a1a); stroke: var(--map-stroke, #4a3f1a); stroke-width:1; }
+  .svg-boundary { stroke: var(--map-stroke, #4a3f1a); }
+  .svg-area-label { fill: var(--gold); }
+  .svg-area-value { fill: var(--gold2); }
+
+  :root {
+    --map-road: #111420;
+    --map-road-text: #5a6070;
+    --map-bg: #2e2a1a;
+    --map-stroke: #4a3f1a;
+  }
+  body.light-theme {
+    --map-road: #e0d4bc;
+    --map-road-text: #6a5a40;
+    --map-bg: #f5e9ce;
+    --map-stroke: #c4a75a;
+  }
+
+  .btn-theme {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    width: 38px; height: 38px;
+    border-radius: 8px;
+    font-size: 18px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: border-color 0.2s, background 0.2s;
+    flex-shrink: 0;
+  }
+  .btn-theme:hover { border-color: var(--gold); }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="header-left">
+    <div class="logo-icon">🏢</div>
+    <div>
+      <h1>Dashboard de Prospecção</h1>
+      <p>Quadra Fiscal — R. Maria Fagnani / R. Prof. Aprígio Gonzaga</p>
+    </div>
+  </div>
+  <div class="header-right">
+    <div id="syncStatus" class="last-update" style="min-width:130px">💾 Modo local</div>
+    <button class="btn-theme" id="btnRefresh" onclick="manualRefresh()" title="Buscar dados do Google Sheets">↺</button>
+    <button class="btn-theme" onclick="openSettings()" title="Configurar Google Sheets">⚙️</button>
+    <button class="btn-theme" id="themeToggle" onclick="toggleTheme()" title="Alternar tema claro/escuro">🌙</button>
+    <button class="btn-novo" onclick="openModal(null)">+ Novo Imóvel</button>
+  </div>
+</header>
+
+<div class="main">
+
+  <!-- MAPA SVG DA QUADRA FISCAL -->
+  <div class="map-section">
+    <div class="map-header">
+      <h2>📍 Mapa da Quadra Fiscal <span>— Clique no lote para alterar status</span></h2>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div>Valor Fechado</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--yellow)"></div>Em Negociação</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--red)"></div>Não Vende</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--blue)"></div>Sem Contato</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--gray)"></div>Sem dados</div>
+      </div>
+    </div>
+    <div class="map-container">
+      <!--
+        ESCALA: ~8px por metro (baseado na planta cadastral)
+        Lotes 10m = 80px | Lotes ~5m (F0283/F0282) = 34px | Lotes 5.5m (F074-F071) = 44px
+        Diagonal esquerda: x=148 em y=52 → x=68 em y=530
+        Profundidade linha Aprígio: 170px (~21m) | Interior: 308px (~38m)
+      -->
+      <svg id="mapaSVG" viewBox="0 0 1220 590" width="100%" style="min-width:900px; display:block;">
+
+        <!-- Fundo geral -->
+        <rect class="svg-bg" x="0" y="0" width="1220" height="590"/>
+
+        <!-- Rua R. PROF. APRÍGIO GONZAGA (topo) -->
+        <rect class="svg-road" x="0" y="0" width="1220" height="52"/>
+        <text class="svg-road-text" x="630" y="31" font-size="11" font-family="DM Mono,monospace" text-anchor="middle" letter-spacing="2.5">R. PROF. APRÍGIO GONZAGA</text>
+
+        <!-- Rua R. MARIA FAGNANI (base) -->
+        <rect class="svg-road" x="0" y="530" width="1220" height="60"/>
+        <text class="svg-road-text" x="580" y="556" font-size="11" font-family="DM Mono,monospace" text-anchor="middle" letter-spacing="2.5">R. MARIA FAGNANI</text>
+
+        <!-- Fundo da quadra (trapézio com diagonal esquerda — ângulo mais acentuado) -->
+        <polygon class="svg-quadra" points="148,52 1112,52 1112,530 40,530"/>
+
+        <!-- Linha diagonal esquerda -->
+        <line x1="148" y1="52" x2="40" y2="530" class="svg-boundary" stroke-width="2.5"/>
+
+        <!-- ===== LINHA APRÍGIO — LOTES FRONTAIS (y=52-222, profundidade=170px) ===== -->
+        <!-- Medidas reais da planta: maioria 10m, F0283/F0282 ~5m, F074-F071 ~5.5m -->
+
+        <!-- F 0082 | N. 308 | 10m -->
+        <g class="lot" id="lot-F0082" onclick="onLotClick(event,'F0082','N. 308')" data-id="F0082">
+          <rect x="148" y="52" width="80" height="170" rx="2"/>
+          <text x="188" y="127" class="lot-id" font-size="9" font-family="DM Mono,monospace" text-anchor="middle" font-weight="700">F 0082</text>
+          <text x="188" y="143" class="lot-num" font-size="8" font-family="DM Mono,monospace" text-anchor="middle">N. 308</text>
+        </g>
+        <!-- F 0081 | N. 318 | 10m -->
+        <g class="lot" id="lot-F0081" onclick="onLotClick(event,'F0081','N. 318')" data-id="F0081">
+          <rect x="228" y="52" width="80" height="170" rx="2"/>
+          <text x="268" y="127" class="lot-id" font-size="9" font-family="DM Mono,monospace" text-anchor="middle" font-weight="700">F 0081</text>
+          <text x="268" y="143" class="lot-num" font-size="8" font-family="DM Mono,monospace" text-anchor="middle">N. 318</text>
+        </g>
+        <!-- F 0080 | N. 330 | 10m -->
+        <g class="lot" id="lot-F0080" onclick="onLotClick(event,'F0080','N. 330')" data-id="F0080">
+          <rect x="308" y="52" width="80" height="170" rx="2"/>
+          <text x="348" y="127" class="lot-id" font-size="9" font-family="DM Mono,monospace" text-anchor="middle" font-weight="700">F 0080</text>
+          <text x="348" y="143" class="lot-num" font-size="8" font-family="DM Mono,monospace" text-anchor="middle">N. 330</text>
+        </g>
+        <!-- F 0079 | N. 342 | 10m -->
+        <g class="lot" id="lot-F0079" onclick="onLotClick(event,'F0079','N. 342')" data-id="F0079">
+          <rect x="388" y="52" width="80" height="170" rx="2"/>
+          <text x="428" y="127" class="lot-id" font-size="9" font-family="DM Mono,monospace" text-anchor="middle" font-weight="700">F 0079</text>
+          <text x="428" y="143" class="lot-num" font-size="8" font-family="DM Mono,monospace" text-anchor="middle">N. 342</text>
+        </g>
+        <!-- F 0283 | N. 344 | ~5m ESTREITO — ambos os textos rotacionam em torno do mesmo centro -->
+        <g class="lot" id="lot-F0283" onclick="onLotClick(event,'F0283','N. 344')" data-id="F0283">
+          <rect x="468" y="52" width="34" height="170" rx="1"/>
+          <text x="485" y="126" class="lot-id" font-size="7.5" font-family="DM Mono,monospace" text-anchor="middle" font-weight="700" transform="rotate(-90 485 137)">F 0283</text>
+          <text x="485" y="150" class="lot-num" font-size="7" font-family="DM Mono,monospace" text-anchor="middle" transform="rotate(-90 485 137)">N. 344</text>
+        </g>
+        <!-- F 0282 | N. 354 | ~5m ESTREITO — número corrigido para 354 -->
+        <g class="lot" id="lot-F0282" onclick="onLotClick(event,'F0282','N. 354')" data-id="F0282">
+          <rect x="502" y="52" width="34" height="170" rx="1"/>
+          <text x="519" y="126" class="lot-id" font-size="7.5" font-family="DM Mono,monospace" text-anchor="middle" font-weight="700" transform="rotate(-90 519 137)">F 0282</text>
+          <text x="519" y="150" class="lot-num" font-size="7" font-family="DM Mono,monospace" text-anchor="middle" transform="rotate(-90 519 137)">N. 354</text>
+        </g>
+        <!-- F 0077 | N. 358 | 10m -->
+        <g class="lot" id="lot-F0077" onclick="onLotClick(event,'F0077','N. 358')" data-id="F0077">
+          <rect x="536" y="52" width="80" height="170" rx="2"/>
+          <text x="576" y="127" class="lot-id" font-size="9" font-family="DM Mono,monospace" text-anchor="middle" font-weight="700">F 0077</text>
+          <text x="576" y="143" class="lot-num" font-size="8" font-family="DM Mono,monospace" text-anchor="middle">N. 358</text>
+        </g>
+        <!-- F 0076 | N. 368 | 10m -->
+        <g class="lot" id="lot-F0076" onclick="onLotClick(event,'F0076','N. 368')" data-id="F0076">
+          <rect x="616" y="52" width="80" height="170" rx="2"/>
+          <text x="656" y="127" class="lot-id" font-size="9" font-family="DM Mono,monospace" text-anchor="middle" font-weight="700">F 0076</text>
+          <text x="656" y="143" class="lot-num" font-size="8" font-family="DM Mono,monospace" text-anchor="middle">N. 368</text>
+        </g>
+        <!-- F 0075 | N. 378 | 10m -->
+        <g class="lot" id="lot-F0075" onclick="onLotClick(event,'F0075','N. 378')" data-id="F0075">
+          <rect x="696" y="52" width="80" height="170" rx="2"/>
+          <text x="736" y="127" class="lot-id" font-size="9" font-family="DM Mono,monospace" text-anchor="middle" font-weight="700">F 0075</text>
+          <text x="736" y="143" class="lot-num" font-size="8" font-family="DM Mono,monospace" text-anchor="middle">N. 378</text>
+        </g>
+        <!-- F 0074 | N. 384 | 5.5m -->
+        <g class="lot" id="lot-F0074" onclick="onLotClick(event,'F0074','N. 384')" data-id="F0074">
+          <rect x="776" y="52" width="44" height="170" rx="1"/>
+          <text x="798" y="120" class="lot-id" font-size="7.5" font-family="DM Mono,monospace" text-anchor="middle" font-weight="700">F 0074</text>
+          <text x="798" y="134" class="lot-num" font-size="7" font-family="DM Mono,monospace" text-anchor="middle">N.384</text>
+        </g>
+        <!-- F 0073 | N. 394 | 5.5m -->
+        <g class="lot" id="lot-F0073" onclick="onLotClick(event,'F0073','N. 394')" data-id="F0073">
+          <rect x="820" y="52" width="44" height="170" rx="1"/>
+          <text x="842" y="120" class="lot-id" font-size="7.5" font-family="DM Mono,monospace" text-anchor="middle" font-weight="700">F 0073</text>
+          <text x="842" y="134" class="lot-num" font-size="7" font-family="DM Mono,monospace" text-anchor="middle">N.394</text>
+        </g>
+        <!-- F 0072 | N. 394 | 5.5m -->
+        <g class="lot" id="lot-F0072" onclick="onLotClick(event,'F0072','N. 394')" data-id="F0072">
+          <rect x="864" y="52" width="44" height="170" rx="1"/>
+          <text x="886" y="120" class="lot-id" font-size="7.5" font-family="DM Mono,monospace" text-anchor="middle" font-weight="700">F 0072</text>
+          <text x="886" y="134" class="lot-num" font-size="7" font-family="DM Mono,monospace" text-anchor="middle">N.394</text>
+        </g>
+        <!-- F 0071 | N. 408 | 5.5m -->
+        <g class="lot" id="lot-F0071" onclick="onLotClick(event,'F0071','N. 408')" data-id="F0071">
+          <rect x="908" y="52" width="44" height="170" rx="1"/>
+          <text x="930" y="120" class="lot-id" font-size="7.5" font-family="DM Mono,monospace" text-anchor="middle" font-weight="700">F 0071</text>
+          <text x="930" y="134" class="lot-num" font-size="7" font-family="DM Mono,monospace" text-anchor="middle">N.408</text>
+        </g>
+        <!-- F 0180 | N. 408 | 10m -->
+        <g class="lot" id="lot-F0180" onclick="onLotClick(event,'F0180','N. 408')" data-id="F0180">
+          <rect x="952" y="52" width="80" height="170" rx="2"/>
+          <text x="992" y="127" class="lot-id" font-size="9" font-family="DM Mono,monospace" text-anchor="middle" font-weight="700">F 0180</text>
+          <text x="992" y="143" class="lot-num" font-size="8" font-family="DM Mono,monospace" text-anchor="middle">N. 408</text>
+        </g>
+        <!-- F 0070 | N. 414 | 10m -->
+        <g class="lot" id="lot-F0070" onclick="onLotClick(event,'F0070','N. 414')" data-id="F0070">
+          <rect x="1032" y="52" width="80" height="170" rx="2"/>
+          <text x="1072" y="127" class="lot-id" font-size="9" font-family="DM Mono,monospace" text-anchor="middle" font-weight="700">F 0070</text>
+          <text x="1072" y="143" class="lot-num" font-size="8" font-family="DM Mono,monospace" text-anchor="middle">N. 414</text>
+        </g>
+
+        <!-- ===== LOTES INTERNOS (y=222-530) ===== -->
+        <!-- Diagonal esquerda: x=120 em y=222, x=68 em y=530 -->
+
+        <!-- F 0083 | N. 31 — atrás do F0080 (right edge=388), left diagonal x≈110 em y=222 -->
+        <g class="lot" id="lot-F0083" onclick="onLotClick(event,'F0083','N. 31')" data-id="F0083">
+          <rect x="110" y="222" width="278" height="123" rx="2"/>
+          <text x="249" y="277" class="lot-id" font-size="9" font-family="DM Mono,monospace" text-anchor="middle" font-weight="700">F 0083</text>
+          <text x="249" y="292" class="lot-num" font-size="8" font-family="DM Mono,monospace" text-anchor="middle">N. 31</text>
+        </g>
+        <!-- F 0084 | N. 39 — atrás do F0080, left diagonal x≈80 em y=345 -->
+        <g class="lot" id="lot-F0084" onclick="onLotClick(event,'F0084','N. 39')" data-id="F0084">
+          <rect x="80" y="345" width="308" height="83" rx="2"/>
+          <text x="234" y="381" class="lot-id" font-size="9" font-family="DM Mono,monospace" text-anchor="middle" font-weight="700">F 0084</text>
+          <text x="234" y="396" class="lot-num" font-size="8" font-family="DM Mono,monospace" text-anchor="middle">N. 39</text>
+        </g>
+        <!-- F 0450 | N. 47 — pequeno fundo esq (dentro da coluna F0083/F0084) -->
+        <g class="lot" id="lot-F0450" onclick="onLotClick(event,'F0450','N. 47')" data-id="F0450">
+          <rect x="58" y="428" width="82" height="102" rx="2"/>
+          <text x="99" y="472" class="lot-id" font-size="8" font-family="DM Mono,monospace" text-anchor="middle" font-weight="700">F 0450</text>
+          <text x="99" y="486" class="lot-num" font-size="7" font-family="DM Mono,monospace" text-anchor="middle">N. 47</text>
+        </g>
+        <!-- F 0451 | N. 73 — pequeno fundo (dentro da coluna F0083/F0084) -->
+        <g class="lot" id="lot-F0451" onclick="onLotClick(event,'F0451','N. 73')" data-id="F0451">
+          <rect x="140" y="428" width="82" height="102" rx="2"/>
+          <text x="181" y="472" class="lot-id" font-size="8" font-family="DM Mono,monospace" text-anchor="middle" font-weight="700">F 0451</text>
+          <text x="181" y="486" class="lot-num" font-size="7" font-family="DM Mono,monospace" text-anchor="middle">N. 73</text>
+        </g>
+        <!-- F 0087 | N. 85 — EXATAMENTE atrás do F0079 (x=388-468, left=F0079, right=F0283) -->
+        <g class="lot" id="lot-F0087" onclick="onLotClick(event,'F0087','N. 85')" data-id="F0087">
+          <rect x="388" y="222" width="80" height="110" rx="2"/>
+          <text x="428" y="270" class="lot-id" font-size="9" font-family="DM Mono,monospace" text-anchor="middle" font-weight="700">F 0087</text>
+          <text x="428" y="285" class="lot-num" font-size="8" font-family="DM Mono,monospace" text-anchor="middle">N. 85</text>
+        </g>
+        <!-- F 0086 | N. 85 — EXATAMENTE atrás do F0079 (x=388-468) -->
+        <g class="lot" id="lot-F0086" onclick="onLotClick(event,'F0086','N. 85')" data-id="F0086">
+          <rect x="388" y="332" width="80" height="198" rx="2"/>
+          <text x="428" y="422" class="lot-id" font-size="9" font-family="DM Mono,monospace" text-anchor="middle" font-weight="700">F 0086</text>
+          <text x="428" y="437" class="lot-num" font-size="8" font-family="DM Mono,monospace" text-anchor="middle">N. 85</text>
+        </g>
+        <!-- F 0172 | N. 91 — coluna central (x=468-548, y=222-530, altura total) -->
+        <g class="lot" id="lot-F0172" onclick="onLotClick(event,'F0172','N. 91')" data-id="F0172">
+          <rect x="468" y="222" width="80" height="308" rx="2"/>
+          <text x="508" y="364" class="lot-id" font-size="9" font-family="DM Mono,monospace" text-anchor="middle" font-weight="700">F 0172</text>
+          <text x="508" y="379" class="lot-num" font-size="8" font-family="DM Mono,monospace" text-anchor="middle">N. 91</text>
+        </g>
+        <!-- F 0088 | N. 101 — centro superior (x=548-628, y=222-345) -->
+        <g class="lot" id="lot-F0088" onclick="onLotClick(event,'F0088','N. 101')" data-id="F0088">
+          <rect x="548" y="222" width="80" height="123" rx="2"/>
+          <text x="588" y="277" class="lot-id" font-size="9" font-family="DM Mono,monospace" text-anchor="middle" font-weight="700">F 0088</text>
+          <text x="588" y="292" class="lot-num" font-size="8" font-family="DM Mono,monospace" text-anchor="middle">N. 101</text>
+        </g>
+        <!-- F 0089 | N. 113 — centro inferior (x=548-628, y=345-530) -->
+        <g class="lot" id="lot-F0089" onclick="onLotClick(event,'F0089','N. 113')" data-id="F0089">
+          <rect x="548" y="345" width="80" height="185" rx="2"/>
+          <text x="588" y="430" class="lot-id" font-size="9" font-family="DM Mono,monospace" text-anchor="middle" font-weight="700">F 0089</text>
+          <text x="588" y="445" class="lot-num" font-size="8" font-family="DM Mono,monospace" text-anchor="middle">N. 113</text>
+        </g>
+        <!-- F 0090 | N. 117 — grande centro-dir (x=628-780, y=222-530) -->
+        <g class="lot" id="lot-F0090" onclick="onLotClick(event,'F0090','N. 117')" data-id="F0090">
+          <rect x="628" y="222" width="152" height="308" rx="2"/>
+          <text x="704" y="364" class="lot-id" font-size="9" font-family="DM Mono,monospace" text-anchor="middle" font-weight="700">F 0090</text>
+          <text x="704" y="379" class="lot-num" font-size="8" font-family="DM Mono,monospace" text-anchor="middle">N. 117</text>
+        </g>
+        <!-- F 0173 | N. 121 — (x=780-860, y=222-530) -->
+        <g class="lot" id="lot-F0173" onclick="onLotClick(event,'F0173','N. 121')" data-id="F0173">
+          <rect x="780" y="222" width="80" height="308" rx="2"/>
+          <text x="820" y="364" class="lot-id" font-size="9" font-family="DM Mono,monospace" text-anchor="middle" font-weight="700">F 0173</text>
+          <text x="820" y="379" class="lot-num" font-size="8" font-family="DM Mono,monospace" text-anchor="middle">N. 121</text>
+        </g>
+        <!-- F 0091 | N. 131 — (x=860-940, y=222-530) -->
+        <g class="lot" id="lot-F0091" onclick="onLotClick(event,'F0091','N. 131')" data-id="F0091">
+          <rect x="860" y="222" width="80" height="308" rx="2"/>
+          <text x="900" y="364" class="lot-id" font-size="9" font-family="DM Mono,monospace" text-anchor="middle" font-weight="700">F 0091</text>
+          <text x="900" y="379" class="lot-num" font-size="8" font-family="DM Mono,monospace" text-anchor="middle">N. 131</text>
+        </g>
+        <!-- F 0092 | N. 137 -->
+        <g class="lot" id="lot-F0092" onclick="onLotClick(event,'F0092','N. 137')" data-id="F0092">
+          <rect x="940" y="222" width="44" height="308" rx="1"/>
+          <text x="962" y="363" class="lot-id" font-size="7.5" font-family="DM Mono,monospace" text-anchor="middle" font-weight="700" transform="rotate(-90 962 376)">F 0092</text>
+          <text x="962" y="390" class="lot-num" font-size="7" font-family="DM Mono,monospace" text-anchor="middle" transform="rotate(-90 962 376)">N. 137</text>
+        </g>
+        <!-- F 0093 | N. 151 -->
+        <g class="lot" id="lot-F0093" onclick="onLotClick(event,'F0093','N. 151')" data-id="F0093">
+          <rect x="984" y="222" width="44" height="308" rx="1"/>
+          <text x="1006" y="363" class="lot-id" font-size="7.5" font-family="DM Mono,monospace" text-anchor="middle" font-weight="700" transform="rotate(-90 1006 376)">F 0093</text>
+          <text x="1006" y="390" class="lot-num" font-size="7" font-family="DM Mono,monospace" text-anchor="middle" transform="rotate(-90 1006 376)">N. 151</text>
+        </g>
+        <!-- F 0094 | N. 155 -->
+        <g class="lot" id="lot-F0094" onclick="onLotClick(event,'F0094','N. 155')" data-id="F0094">
+          <rect x="1028" y="222" width="44" height="308" rx="1"/>
+          <text x="1050" y="363" class="lot-id" font-size="7.5" font-family="DM Mono,monospace" text-anchor="middle" font-weight="700" transform="rotate(-90 1050 376)">F 0094</text>
+          <text x="1050" y="390" class="lot-num" font-size="7" font-family="DM Mono,monospace" text-anchor="middle" transform="rotate(-90 1050 376)">N. 155</text>
+        </g>
+        <!-- F 0062 | N. 165 -->
+        <g class="lot" id="lot-F0062" onclick="onLotClick(event,'F0062','N. 165')" data-id="F0062">
+          <rect x="1072" y="222" width="40" height="308" rx="1"/>
+          <text x="1092" y="363" class="lot-id" font-size="7.5" font-family="DM Mono,monospace" text-anchor="middle" font-weight="700" transform="rotate(-90 1092 376)">F 0062</text>
+          <text x="1092" y="390" class="lot-num" font-size="7" font-family="DM Mono,monospace" text-anchor="middle" transform="rotate(-90 1092 376)">N. 165</text>
+        </g>
+          <text x="1092" y="388" class="lot-num" font-size="7" font-family="DM Mono,monospace" text-anchor="middle" transform="rotate(-90 1092 388)">N. 165</text>
+        </g>
+
+        <!-- Área total -->
+        <text x="1170" y="368" class="svg-area-label" font-size="9" font-family="DM Mono,monospace" text-anchor="middle" font-weight="600">ÁREA</text>
+        <text x="1170" y="383" class="svg-area-label" font-size="9" font-family="DM Mono,monospace" text-anchor="middle" font-weight="600">TOTAL</text>
+        <text x="1170" y="404" class="svg-area-value" font-size="12" font-family="DM Mono,monospace" text-anchor="middle" font-weight="700" id="mapAreaLabel">3.480 m²</text>
+      </svg>
+    </div>
+  </div>
+
+  <!-- METRICS -->
+  <div class="metrics" id="metricsContainer"></div>
+
+  <!-- STATUS BAR -->
+  <div class="status-bar">
+    <span class="status-label">Status:</span>
+    <div class="status-pills" id="statusPills"></div>
+  </div>
+
+  <!-- FILTERS + COUNT -->
+  <div class="filters-row">
+    <div class="filters">
+      <select class="filter-select" id="filterStatus" onchange="renderCards()">
+        <option value="">Todos os Status</option>
+        <option value="fechado">Valor Fechado</option>
+        <option value="negociacao">Em Negociação</option>
+        <option value="naovende">Não Vende</option>
+        <option value="semcontato">Sem Contato</option>
+      </select>
+      <select class="filter-select" id="filterResp" onchange="renderCards()">
+        <option value="">Todos os Responsáveis</option>
+        <option value="DANILO">Danilo</option>
+        <option value="ROGERIO">Rogério</option>
+      </select>
+    </div>
+    <div class="total-label" id="totalLabel"></div>
+  </div>
+
+  <!-- CARDS -->
+  <div class="cards-grid" id="cardsGrid"></div>
+
+</div>
+
+<!-- FOOTER -->
+<div class="footer">
+  Dashboard de Prospecção Imobiliária — <strong>Dados salvos localmente no navegador</strong><br>
+  <span id="lastUpdate" style="font-size:11px;color:var(--muted)">—</span> &nbsp;|&nbsp;
+  <span id="footerUpdate"></span>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="modal-overlay" id="settingsOverlay">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-header">
+      <h3>⚙️ Configurar Google Sheets</h3>
+      <button class="modal-close" onclick="closeSettings()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="background:rgba(212,168,67,0.08);border:1px solid rgba(212,168,67,0.2);border-radius:10px;padding:14px 16px;margin-bottom:18px;font-size:13px;color:var(--muted);line-height:1.6">
+        <strong style="color:var(--gold)">Como configurar:</strong><br>
+        1. Acesse <strong>script.google.com</strong> → Novo projeto<br>
+        2. Cole o código do arquivo <code style="background:var(--surface2);padding:1px 5px;border-radius:3px">apps-script.gs</code><br>
+        3. Clique em <strong>Implantar → Nova implantação</strong><br>
+        4. Tipo: <em>Aplicativo da web</em> · Acesso: <em>Qualquer pessoa</em><br>
+        5. Cole a URL gerada abaixo ↓
+      </div>
+      <div class="form-group" style="margin-bottom:12px">
+        <label class="form-label">URL do Apps Script</label>
+        <input class="form-input" id="settingsUrl" placeholder="https://script.google.com/macros/s/…/exec" style="font-size:12px;font-family:'DM Mono',monospace">
+      </div>
+      <div id="settingsTestResult" style="font-size:12px;min-height:18px;margin-bottom:4px"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="testConnection()">🔌 Testar conexão</button>
+      <button class="btn-cancel" onclick="closeSettings()">Cancelar</button>
+      <button class="btn-save" onclick="saveSettings()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- LOT POPUP -->
+<div class="lot-popup" id="lotPopup">
+  <div class="popup-title" id="popupTitle">—</div>
+  <button class="popup-status-btn" id="pbtn-fechado">🟢 Valor Fechado</button>
+  <button class="popup-status-btn" id="pbtn-negociacao">🟡 Em Negociação</button>
+  <button class="popup-status-btn" id="pbtn-naovende">🔴 Não Vende</button>
+  <button class="popup-status-btn" id="pbtn-semcontato">🔵 Sem Contato</button>
+  <button class="popup-status-btn" id="pbtn-semdados">⬜ Sem dados</button>
+  <button class="popup-close-btn" id="pbtn-fechar">Fechar</button>
+</div>
+
+<!-- MODAL ADD/EDIT -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modalTitle">Novo Imóvel</h3>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="editId">
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Endereço</label>
+          <input class="form-input" id="fEndereco" placeholder="R. Maria Fagnani, 101">
+        </div>
+        <div class="form-group">
+          <label class="form-label">SQL</label>
+          <input class="form-input" id="fSQL" placeholder="047.097.0088-5">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Metragem (m²)</label>
+          <input class="form-input" id="fMetragem" type="number" placeholder="150">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Valor Pedido (R$)</label>
+          <input class="form-input" id="fValorPedido" placeholder="3000000">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Status</label>
+          <select class="form-select" id="fStatus">
+            <option value="negociacao">Em Negociação</option>
+            <option value="fechado">Valor Fechado</option>
+            <option value="naovende">Não Vende</option>
+            <option value="semcontato">Sem Contato</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Forma de Pagamento</label>
+          <input class="form-input" id="fFormaPgto" placeholder="Estuda % permuta">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Cash (R$)</label>
+          <input class="form-input" id="fCash" type="number" placeholder="450000">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Permuta Física (R$)</label>
+          <input class="form-input" id="fPermutaFisica" type="number" placeholder="1040000">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Permuta Financeira (R$)</label>
+          <input class="form-input" id="fPermutaFinanceira" type="number" placeholder="0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Quem Trata</label>
+          <select class="form-select" id="fResponsavel">
+            <option value="DANILO">Danilo</option>
+            <option value="ROGERIO">Rogério</option>
+            <option value="?">?</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Fase do Projeto</label>
+          <input class="form-input" id="fFase" placeholder="Contato realizado">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Proprietário</label>
+          <input class="form-input" id="fProprietario" placeholder="Nome do proprietário">
+        </div>
+        <div class="form-group full">
+          <label class="form-label">Proposta MAC</label>
+          <input class="form-input" id="fPropostaMac" placeholder="R$ 450.000,00 Cash + 80m² residencial (R$ 1.040.000,00) = R$ 1.490.000,00">
+        </div>
+        <div class="form-group full">
+          <label class="form-label">Situação Atual</label>
+          <textarea class="form-textarea" id="fSituacao" placeholder="Imóvel excelente estado"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal()">Cancelar</button>
+      <button class="btn-save" onclick="saveImovel()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// DATA
+// ============================================================
+const DEFAULT_DATA = [
+  { id:1, endereco:"Rua Maria Fagnani, 101", sql:"047.097.0088-5", metragem:150, valorPedido:3000000, status:"fechado", formaPgto:"Estuda % permuta", propostaMac:"R$ 450.000,00 Cash + 80m² residencial (R$ 1.040.000,00) = R$ 1.490.000,00", cash:450000, permutaFisica:1040000, permutaFinanceira:0, responsavel:"DANILO", fase:"Contato realizado", situacao:"Imóvel excelente estado", proprietario:"", lotId:"F0088" },
+  { id:2, endereco:"Rua Maria Fagnani, 121", sql:"047.097.0173-3", metragem:300, valorPedido:3000000, status:"negociacao", formaPgto:"100% permuta finan.", propostaMac:"R$ 400.000,00 Cash + 125m² residencial (R$ 1.625.000,00) = R$ 2.025.000,00", cash:400000, permutaFisica:1625000, permutaFinanceira:0, responsavel:"ROGERIO", fase:"Contato realizado", situacao:"Imóvel bom estado", proprietario:"ROBERTO RIBEIRO PINTO — Família quer vender para dividir herança", lotId:"F0173" },
+  { id:3, endereco:"Rua Maria Fagnani, 113", sql:"047.097.0089-3", metragem:160, valorPedido:2000000, status:"negociacao", formaPgto:"50% permuta aprox", propostaMac:"R$ 450.000,00 Cash + 80m² residencial (R$ 1.040.000,00) = R$ 1.490.000,00", cash:450000, permutaFisica:1040000, permutaFinanceira:0, responsavel:"DANILO", fase:"Contato realizado", situacao:"Imóvel em estado regular — proprietário sinalizou venda", proprietario:"DEBORA CANHAS PIRES", lotId:"F0089" },
+  { id:4, endereco:"Rua Maria Fagnani, 91", sql:"047.097.0172-5", metragem:300, valorPedido:3000000, status:"negociacao", formaPgto:"Estuda % permuta", propostaMac:"R$ 500.000,00 + 155m² residencial (R$ 2.015.000,00) = R$ 2.515.000,00", cash:500000, permutaFisica:2015000, permutaFinanceira:0, responsavel:"DANILO", fase:"Contato realizado", situacao:"Imóvel excelente estado", proprietario:"ANDERSON — viajando", lotId:"F0172" },
+  { id:5, endereco:"Rua Maria Fagnani, 117", sql:"047.097.0090-7", metragem:170, valorPedido:2000000, status:"negociacao", formaPgto:"Estuda % permuta", propostaMac:"R$ 450.000,00 Cash + 80m² residencial (R$ 1.040.000,00) = R$ 1.490.000,00", cash:450000, permutaFisica:1040000, permutaFinanceira:0, responsavel:"DANILO", fase:"Contato realizado", situacao:"Imóvel em estado regular — proprietário estuda proposta", proprietario:"MARIA JOSE HERDEIRO SINIHUR", lotId:"F0090" },
+  { id:6, endereco:"Rua Maria Fagnani, 85", sql:"047.097.0086-9", metragem:300, valorPedido:1800000, status:"negociacao", formaPgto:"100% permuta finan.", propostaMac:"R$ 400.000,00 Cash + 125m² residencial (R$ 1.625.000,00) = R$ 2.025.000,00", cash:400000, permutaFisica:1625000, permutaFinanceira:0, responsavel:"ROGERIO", fase:"Contato realizado", situacao:"Imóvel somente terreno com tapume", proprietario:"", lotId:"F0087" },
+  { id:7, endereco:"R. Aprígio Gonzaga, 358", sql:"047.097.0077-1", metragem:300, valorPedido:3000000, status:"negociacao", formaPgto:"50% permuta aprox", propostaMac:"R$ 500.000,00 + 155m² residencial (R$ 2.015.000,00) = R$ 2.515.000,00", cash:500000, permutaFisica:2015000, permutaFinanceira:0, responsavel:"ROGERIO", fase:"Contato realizado", situacao:"Casa velha com documentação complexa", proprietario:"AMELIA CARLOS / DALEINE — família quer vender", lotId:"F0077" },
+  { id:8, endereco:"R. Aprígio Gonzaga, 354", sql:"047.097.0282-9", metragem:150, valorPedido:2000000, status:"negociacao", formaPgto:"50% permuta aprox", propostaMac:"R$ 450.000,00 Cash + 80m² residencial (R$ 1.040.000,00) = R$ 1.490.000,00", cash:450000, permutaFisica:1040000, permutaFinanceira:0, responsavel:"ROGERIO", fase:"Contato realizado", situacao:"Imóvel em estado excelente", proprietario:"OSVALDO LUIZ FIGUEIRA — mora em outro município", lotId:"F0283" },
+  { id:9, endereco:"R. Aprígio Gonzaga, 378", sql:"047.097.0075-3", metragem:300, valorPedido:3500000, status:"negociacao", formaPgto:"Estuda % permuta", propostaMac:"R$ 500.000,00 + 155m² residencial (R$ 2.015.000,00) = R$ 2.515.000,00", cash:500000, permutaFisica:2015000, permutaFinanceira:0, responsavel:"DANILO", fase:"Contato realizado", situacao:"Casa velha com tapume abandonada", proprietario:"RMR EMPREENDIMENTOS IMOBILIARIOS — sócio RAFAEL consulta sócios", lotId:"F0075" },
+  { id:10, endereco:"R. Aprígio Gonzaga, 342", sql:"047.097.0079-6", metragem:300, valorPedido:1800000, status:"semcontato", formaPgto:"100% permuta finan.", propostaMac:"R$ 500.000,00 + 155m² residencial (R$ 2.015.000,00) = R$ 2.515.000,00", cash:500000, permutaFisica:2015000, permutaFinanceira:0, responsavel:"ROGERIO", fase:"Informações Vizinho", situacao:"Imóvel abandonado", proprietario:"", lotId:"F0079" },
+  { id:11, endereco:"R. Aprígio Gonzaga, 330", sql:"047.097.0080-1", metragem:300, valorPedido:2500000, status:"semcontato", formaPgto:"Estuda % permuta", propostaMac:"R$ 500.000,00 + 155m² residencial (R$ 2.015.000,00) = R$ 2.515.000,00", cash:500000, permutaFisica:2015000, permutaFinanceira:0, responsavel:"?", fase:"Informações Vizinho", situacao:"Imóvel abandonado", proprietario:"", lotId:"F0080" },
+  { id:12, endereco:"R. Aprígio Gonzaga, 344", sql:"047.097.0283-7", metragem:300, valorPedido:3000000, status:"semcontato", formaPgto:"Estuda % permuta", propostaMac:"R$ 450.000,00 Cash + 80m² residencial (R$ 1.040.000,00) = R$ 1.490.000,00", cash:450000, permutaFisica:1040000, permutaFinanceira:0, responsavel:"?", fase:"Informações Vizinho", situacao:"Casa antiga — japonês reside no local", proprietario:"", lotId:"F0282" },
+  { id:13, endereco:"R. Aprígio Gonzaga, 318", sql:"047.097.0081-8", metragem:300, valorPedido:2500000, status:"semcontato", formaPgto:"Estuda % permuta", propostaMac:"R$ 500.000,00 + 155m² residencial (R$ 2.015.000,00) = R$ 2.515.000,00", cash:500000, permutaFisica:2015000, permutaFinanceira:0, responsavel:"?", fase:"Contato realizado locatário", situacao:"Imóvel velho com locatário", proprietario:"IMÓVEL COM LOTÁRIO — levantar matrícula", lotId:"F0081" },
+];
+
+const LOT_STATUS_KEY = 'imoveis_lot_status_v1';
+const IMOVEIS_KEY = 'imoveis_data_v1';
+const UPDATE_KEY = 'imoveis_last_update';
+
+// ============================================================
+// THEME TOGGLE
+// ============================================================
+function toggleTheme() {
+  const isLight = document.body.classList.toggle('light-theme');
+  document.getElementById('themeToggle').textContent = isLight ? '☀️' : '🌙';
+  localStorage.setItem('dashboard_theme', isLight ? 'light' : 'dark');
+}
+
+function initTheme() {
+  const saved = localStorage.getItem('dashboard_theme');
+  if (saved === 'light') {
+    document.body.classList.add('light-theme');
+    document.getElementById('themeToggle').textContent = '☀️';
+  }
+}
+
+
+let imoveis = JSON.parse(localStorage.getItem(IMOVEIS_KEY) || 'null') || DEFAULT_DATA;
+let lotStatus = JSON.parse(localStorage.getItem(LOT_STATUS_KEY) || '{}');
+
+// ============================================================
+// GOOGLE SHEETS SYNC
+// ============================================================
+const SCRIPT_URL_KEY = 'dashboard_script_url_v1';
+
+function getScriptUrl() { return localStorage.getItem(SCRIPT_URL_KEY) || ''; }
+
+function setSyncStatus(status) {
+  const el = document.getElementById('syncStatus');
+  if (!el) return;
+  const map = {
+    syncing: { text: '⟳ Sincronizando…', color: 'var(--yellow)' },
+    synced:  { text: '✓ Sincronizado',    color: 'var(--green)' },
+    error:   { text: '⚠ Erro de sync',    color: 'var(--red)' },
+    local:   { text: '💾 Modo local',     color: 'var(--muted)' },
+  };
+  const s = map[status] || map.local;
+  el.textContent = s.text;
+  el.style.color = s.color;
+}
+
+async function saveToSheets() {
+  const url = getScriptUrl();
+  if (!url) { setSyncStatus('local'); return; }
+  setSyncStatus('syncing');
+  try {
+    const r = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({ imoveis, lotStatus })
+    });
+    const d = await r.json();
+    setSyncStatus(d.success ? 'synced' : 'error');
+  } catch(e) { setSyncStatus('error'); }
+}
+
+async function loadFromSheets() {
+  const url = getScriptUrl();
+  if (!url) { setSyncStatus('local'); return false; }
+  setSyncStatus('syncing');
+  try {
+    const r = await fetch(url + '?t=' + Date.now());
+    const d = await r.json();
+    if (d.imoveis) {
+      imoveis   = d.imoveis;
+      lotStatus = d.lotStatus || {};
+      localStorage.setItem(IMOVEIS_KEY,     JSON.stringify(imoveis));
+      localStorage.setItem(LOT_STATUS_KEY,  JSON.stringify(lotStatus));
+      setSyncStatus('synced');
+      return true;
+    }
+    setSyncStatus('error');
+    return false;
+  } catch(e) { setSyncStatus('error'); return false; }
+}
+
+async function manualRefresh() {
+  const btn = document.getElementById('btnRefresh');
+  if (btn) { btn.textContent = '⟳'; btn.disabled = true; }
+  const ok = await loadFromSheets();
+  if (ok) renderAll();
+  if (btn) { btn.textContent = '↺'; btn.disabled = false; }
+}
+
+function save() {
+  const now = new Date().toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  localStorage.setItem(IMOVEIS_KEY,    JSON.stringify(imoveis));
+  localStorage.setItem(LOT_STATUS_KEY, JSON.stringify(lotStatus));
+  localStorage.setItem(UPDATE_KEY, now);
+  document.getElementById('lastUpdate').textContent    = 'Atualizado: ' + now;
+  document.getElementById('footerUpdate').textContent  = 'Última atualização: ' + now;
+  saveToSheets(); // async, não bloqueia
+}
+
+// ============================================================
+// SETTINGS MODAL
+// ============================================================
+function openSettings() {
+  document.getElementById('settingsUrl').value = getScriptUrl();
+  document.getElementById('settingsOverlay').classList.add('active');
+  document.getElementById('settingsTestResult').textContent = '';
+}
+function closeSettings() {
+  document.getElementById('settingsOverlay').classList.remove('active');
+}
+function saveSettings() {
+  const url = document.getElementById('settingsUrl').value.trim();
+  localStorage.setItem(SCRIPT_URL_KEY, url);
+  closeSettings();
+  setSyncStatus(url ? 'local' : 'local');
+  if (url) manualRefresh();
+}
+async function testConnection() {
+  const url = document.getElementById('settingsUrl').value.trim();
+  const el  = document.getElementById('settingsTestResult');
+  if (!url) { el.textContent = '⚠ URL não informada'; el.style.color = 'var(--red)'; return; }
+  el.textContent = '⟳ Testando…'; el.style.color = 'var(--yellow)';
+  try {
+    const r = await fetch(url + '?t=' + Date.now());
+    const d = await r.json();
+    if (d.error) throw new Error(d.error);
+    el.textContent = '✓ Conexão OK! ' + (d.imoveis ? d.imoveis.length + ' imóveis encontrados.' : '');
+    el.style.color = 'var(--green)';
+  } catch(e) {
+    el.textContent = '✗ Falhou: ' + e.message;
+    el.style.color = 'var(--red)';
+  }
+}
+
+// ============================================================
+// STATUS HELPERS
+// ============================================================
+const STATUS_MAP = {
+  fechado:    { label:'Valor Fechado',  color:'var(--green)',  cls:'fechado' },
+  negociacao: { label:'Em Negociação',  color:'var(--yellow)', cls:'negociacao' },
+  naovende:   { label:'Não Vende',      color:'var(--red)',    cls:'naovende' },
+  semcontato: { label:'Sem Contato',    color:'var(--blue)',   cls:'semcontato' },
+  semdados:   { label:'Sem dados',      color:'var(--gray)',   cls:'semdados' },
+};
+
+function getStatus(s) { return STATUS_MAP[s] || STATUS_MAP['semdados']; }
+
+function fmt(v) {
+  if (!v || v === 0) return '—';
+  return 'R$ ' + Number(v).toLocaleString('pt-BR');
+}
+
+// ============================================================
+// MAP
+// ============================================================
+function buildLotClassFromStatus(status) {
+  return 'lot lot-' + (status || 'semdados');
+}
+
+function renderMap() {
+  imoveis.forEach(im => {
+    if (im.lotId && !lotStatus[im.lotId]) {
+      lotStatus[im.lotId] = im.status;
+    }
+  });
+  document.querySelectorAll('.lot').forEach(g => {
+    const lotId = g.getAttribute('data-id');
+    const st = lotStatus[lotId] || 'semdados';
+    g.setAttribute('class', buildLotClassFromStatus(st));
+  });
+}
+
+function onLotClick(e, lotId, num) {
+  e.stopPropagation();
+  e.preventDefault();
+
+  const popup = document.getElementById('lotPopup');
+  document.getElementById('popupTitle').textContent = lotId + ' — ' + num;
+
+  // Bind each button directly to THIS lotId — sem depender de variável global
+  ['fechado','negociacao','naovende','semcontato','semdados'].forEach(st => {
+    const btn = document.getElementById('pbtn-' + st);
+    // Remove listener anterior clonando o botão
+    const fresh = btn.cloneNode(true);
+    btn.parentNode.replaceChild(fresh, btn);
+    document.getElementById('pbtn-' + st).addEventListener('click', function(ev) {
+      ev.stopPropagation();
+      doSetLotStatus(lotId, st);
+    });
+  });
+
+  const closeBtn = document.getElementById('pbtn-fechar');
+  const freshClose = closeBtn.cloneNode(true);
+  closeBtn.parentNode.replaceChild(freshClose, closeBtn);
+  document.getElementById('pbtn-fechar').addEventListener('click', function(ev) {
+    ev.stopPropagation();
+    closePopup();
+  });
+
+  // Posicionar popup
+  let x = e.clientX + 12;
+  let y = e.clientY + 12;
+  if (x + 230 > window.innerWidth) x = e.clientX - 240;
+  if (y + 270 > window.innerHeight) y = e.clientY - 280;
+  popup.style.left = x + 'px';
+  popup.style.top = y + 'px';
+  popup.classList.add('visible');
+}
+
+function doSetLotStatus(lotId, status) {
+  lotStatus[lotId] = status;
+  imoveis.forEach(im => {
+    if (im.lotId === lotId) im.status = status;
+  });
+  save();
+  renderAll();
+  closePopup();
+}
+
+function closePopup() {
+  document.getElementById('lotPopup').classList.remove('visible');
+}
+
+// Fechar ao clicar fora do popup
+document.addEventListener('click', function(e) {
+  const popup = document.getElementById('lotPopup');
+  if (popup.classList.contains('visible') && !popup.contains(e.target)) {
+    closePopup();
+  }
+});
+
+// ============================================================
+// METRICS
+// ============================================================
+function renderMetrics() {
+  const total = imoveis.reduce((s,i) => s + (Number(i.valorPedido)||0), 0);
+  const m2 = imoveis.reduce((s,i) => s + (Number(i.metragem)||0), 0);
+  const cash = imoveis.reduce((s,i) => s + (Number(i.cash)||0), 0);
+  const pf = imoveis.reduce((s,i) => s + (Number(i.permutaFisica)||0), 0);
+  const pfin = imoveis.reduce((s,i) => s + (Number(i.permutaFinanceira)||0), 0);
+  const count = imoveis.length;
+
+  const metrics = [
+    { label:'Valor Total', value: 'R$ ' + (total/1e6).toFixed(1) + 'M', sub: imoveis.length + ' imóveis', cls:'gold', valcls:'gold' },
+    { label:'Metragem Total', value: m2.toLocaleString('pt-BR') + ' m²', sub: (total/m2).toFixed(0)+' R$/m² médio', cls:'green', valcls:'green' },
+    { label:'Total Cash', value: 'R$ ' + (cash/1e6).toFixed(2) + 'M', sub: 'Entrada em dinheiro', cls:'green', valcls:'green' },
+    { label:'Permuta Física', value: 'R$ ' + (pf/1e6).toFixed(2) + 'M', sub: 'Apartamentos/casas', cls:'blue', valcls:'blue' },
+    { label:'Permuta Financeira', value: pfin > 0 ? 'R$ ' + (pfin/1e6).toFixed(2) + 'M' : 'R$ 0', sub: 'Financiamento', cls:'purple', valcls: pfin > 0 ? 'purple' : 'muted' },
+    { label:'Total Imóveis', value: String(count), sub: count + ' propriedades mapeadas', cls:'muted', valcls:'muted' },
+  ];
+
+  document.getElementById('metricsContainer').innerHTML = metrics.map(m => `
+    <div class="metric-card ${m.cls}">
+      <div class="metric-label">${m.label}</div>
+      <div class="metric-value ${m.valcls}">${m.value}</div>
+      <div class="metric-sub">${m.sub}</div>
+    </div>
+  `).join('');
+
+  // Area label on map
+  const el = document.getElementById('mapAreaLabel');
+  if (el) el.textContent = m2.toLocaleString('pt-BR') + ' m²';
+}
+
+// ============================================================
+// STATUS PILLS
+// ============================================================
+function renderStatusPills() {
+  const counts = { fechado:0, negociacao:0, naovende:0, semcontato:0 };
+  imoveis.forEach(i => { if (counts[i.status] !== undefined) counts[i.status]++; });
+  document.getElementById('statusPills').innerHTML = `
+    <div class="status-pill pill-fechado">● ${counts.fechado} Fechados</div>
+    <div class="status-pill pill-negociacao">● ${counts.negociacao} Em Negociação</div>
+    <div class="status-pill pill-naovende">● ${counts.naovende} Não Vende</div>
+    <div class="status-pill pill-semcontato">● ${counts.semcontato} Sem Contato</div>
+  `;
+}
+
+// ============================================================
+// CARDS
+// ============================================================
+function renderCards() {
+  const filterSt = document.getElementById('filterStatus').value;
+  const filterRe = document.getElementById('filterResp').value;
+  let filtered = imoveis.filter(i => {
+    if (filterSt && i.status !== filterSt) return false;
+    if (filterRe && i.responsavel !== filterRe) return false;
+    return true;
+  });
+  document.getElementById('totalLabel').innerHTML = `Imóveis (<strong>${filtered.length}</strong>)`;
+  document.getElementById('cardsGrid').innerHTML = filtered.map(im => cardHTML(im)).join('');
+}
+
+function cardHTML(im) {
+  const st = getStatus(im.status);
+  const badgeCls = { fechado:'badge-fechado', negociacao:'badge-negociacao', naovende:'badge-naovende', semcontato:'badge-semcontato' }[im.status] || 'badge-semcontato';
+  return `
+  <div class="imovel-card">
+    <div class="card-top">
+      <div class="card-address">
+        <div class="card-pin">📍</div>
+        <div class="card-addr-text">
+          <div class="card-street">${im.endereco}</div>
+          <div class="card-sql">${im.sql}<span>${im.metragem} m²</span></div>
+        </div>
+      </div>
+      <div class="status-badge ${badgeCls}">${st.label}</div>
+    </div>
+    <div class="card-body">
+      <div class="card-row">
+        <div class="card-field">
+          <div class="card-field-label">Valor Pedido</div>
+          <div class="card-field-value gold">${fmt(im.valorPedido)}</div>
+        </div>
+        <div class="card-field">
+          <div class="card-field-label">Forma Pgto</div>
+          <div class="card-field-value" style="font-size:12px">${im.formaPgto||'—'}</div>
+        </div>
+      </div>
+      ${im.propostaMac ? `
+      <div class="proposta-mac">
+        <div class="proposta-label">Proposta MAC</div>
+        <div class="proposta-text">${im.propostaMac}</div>
+      </div>` : ''}
+      <div class="card-values">
+        <div class="val-box">
+          <div class="val-box-label">Cash</div>
+          <div class="val-box-value ${im.cash > 0 ? 'val-cash' : 'val-zero'}">${im.cash > 0 ? 'R$ '+Number(im.cash).toLocaleString('pt-BR') : '—'}</div>
+        </div>
+        <div class="val-box">
+          <div class="val-box-label">Permuta Fís.</div>
+          <div class="val-box-value ${im.permutaFisica > 0 ? 'val-pf' : 'val-zero'}">${im.permutaFisica > 0 ? 'R$ '+Number(im.permutaFisica).toLocaleString('pt-BR') : '—'}</div>
+        </div>
+        <div class="val-box">
+          <div class="val-box-label">Permuta Fin.</div>
+          <div class="val-box-value ${im.permutaFinanceira > 0 ? 'val-pfin' : 'val-zero'}">${im.permutaFinanceira > 0 ? 'R$ '+Number(im.permutaFinanceira).toLocaleString('pt-BR') : '—'}</div>
+        </div>
+      </div>
+      ${im.situacao ? `<div class="situacao">📋 ${im.situacao}</div>` : ''}
+      ${im.proprietario ? `<div class="proprietario">👤 <strong>Proprietário:</strong> ${im.proprietario}</div>` : ''}
+      <div class="card-footer">
+        <div class="card-meta">
+          <div class="meta-item"><span class="tag">${im.responsavel || '?'}</span></div>
+          ${im.fase ? `<div class="meta-item">📄 ${im.fase}</div>` : ''}
+        </div>
+        <div class="card-actions">
+          <button class="btn-edit" onclick="openModal(${im.id})">Editar</button>
+          <button class="btn-del" onclick="deleteImovel(${im.id})">Excluir</button>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ============================================================
+// MODAL
+// ============================================================
+function openModal(id) {
+  const overlay = document.getElementById('modalOverlay');
+  overlay.classList.add('active');
+  if (id === null) {
+    document.getElementById('modalTitle').textContent = 'Novo Imóvel';
+    document.getElementById('editId').value = '';
+    ['Endereco','SQL','Metragem','ValorPedido','FormaPgto','Cash','PermutaFisica','PermutaFinanceira','PropostaMac','Situacao','Proprietario','Fase'].forEach(f => {
+      document.getElementById('f'+f).value = '';
+    });
+    document.getElementById('fStatus').value = 'negociacao';
+    document.getElementById('fResponsavel').value = 'DANILO';
+  } else {
+    const im = imoveis.find(i => i.id === id);
+    if (!im) return;
+    document.getElementById('modalTitle').textContent = 'Editar Imóvel';
+    document.getElementById('editId').value = id;
+    document.getElementById('fEndereco').value = im.endereco||'';
+    document.getElementById('fSQL').value = im.sql||'';
+    document.getElementById('fMetragem').value = im.metragem||'';
+    document.getElementById('fValorPedido').value = im.valorPedido||'';
+    document.getElementById('fStatus').value = im.status||'negociacao';
+    document.getElementById('fFormaPgto').value = im.formaPgto||'';
+    document.getElementById('fCash').value = im.cash||'';
+    document.getElementById('fPermutaFisica').value = im.permutaFisica||'';
+    document.getElementById('fPermutaFinanceira').value = im.permutaFinanceira||'';
+    document.getElementById('fResponsavel').value = im.responsavel||'DANILO';
+    document.getElementById('fFase').value = im.fase||'';
+    document.getElementById('fPropostaMac').value = im.propostaMac||'';
+    document.getElementById('fSituacao').value = im.situacao||'';
+    document.getElementById('fProprietario').value = im.proprietario||'';
+  }
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('active');
+}
+
+function saveImovel() {
+  const editId = document.getElementById('editId').value;
+  const data = {
+    endereco: document.getElementById('fEndereco').value,
+    sql: document.getElementById('fSQL').value,
+    metragem: Number(document.getElementById('fMetragem').value)||0,
+    valorPedido: Number(document.getElementById('fValorPedido').value)||0,
+    status: document.getElementById('fStatus').value,
+    formaPgto: document.getElementById('fFormaPgto').value,
+    cash: Number(document.getElementById('fCash').value)||0,
+    permutaFisica: Number(document.getElementById('fPermutaFisica').value)||0,
+    permutaFinanceira: Number(document.getElementById('fPermutaFinanceira').value)||0,
+    responsavel: document.getElementById('fResponsavel').value,
+    fase: document.getElementById('fFase').value,
+    propostaMac: document.getElementById('fPropostaMac').value,
+    situacao: document.getElementById('fSituacao').value,
+    proprietario: document.getElementById('fProprietario').value,
+  };
+  if (editId) {
+    const idx = imoveis.findIndex(i => i.id === Number(editId));
+    if (idx >= 0) {
+      const lotId = imoveis[idx].lotId;
+      imoveis[idx] = { ...imoveis[idx], ...data };
+      if (lotId) lotStatus[lotId] = data.status;
+    }
+  } else {
+    const newId = Math.max(0, ...imoveis.map(i => i.id)) + 1;
+    imoveis.push({ id: newId, ...data, lotId: null });
+  }
+  save();
+  closeModal();
+  renderAll();
+}
+
+function deleteImovel(id) {
+  if (!confirm('Confirma exclusão deste imóvel?')) return;
+  imoveis = imoveis.filter(i => i.id !== id);
+  save();
+  renderAll();
+}
+
+// ============================================================
+// INIT
+// ============================================================
+function renderAll() {
+  renderMap();
+  renderMetrics();
+  renderStatusPills();
+  renderCards();
+}
+
+window.addEventListener('load', async () => {
+  initTheme();
+  const lastUp = localStorage.getItem(UPDATE_KEY);
+  if (lastUp) {
+    document.getElementById('lastUpdate').textContent = 'Atualizado: ' + lastUp;
+    document.getElementById('footerUpdate').textContent = 'Última atualização: ' + lastUp;
+  }
+  setSyncStatus(getScriptUrl() ? 'syncing' : 'local');
+  const fromServer = await loadFromSheets();
+  if (!fromServer) renderAll(); else renderAll();
+  // Auto-refresh a cada 60s se tiver script configurado
+  setInterval(() => { if (getScriptUrl()) manualRefresh(); }, 60000);
+});
+</script>
+</body>
+</html>
